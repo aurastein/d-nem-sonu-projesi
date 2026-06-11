@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Şifre Kasası</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <section id="authView" class="app-panel">
+      <div class="topbar">
+        <div class="intro">
+          <p class="eyebrow">Şifre kasası</p>
+          <h1>Güvenli Login / Register Sistemi</h1>
+          <p>Kullanıcı hesabı ve kayıtlı şifreler tarayıcı veritabanında şifrelenmiş olarak tutulur.</p>
+        </div>
+        <button type="button" id="themeToggle" class="secondary compact">Koyu tema</button>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="İşlem seçimi">
+        <button type="button" id="registerTab" class="tab active">Kayıt</button>
+        <button type="button" id="loginTab" class="tab">Giriş</button>
+      </div>
+
+      <div id="cryptoWarning" class="alert hidden">
+        Bu tarayıcıda Web Crypto kullanılamıyor. Şifreleme için sayfayı localhost üzerinden açın.
+      </div>
+
+      <form id="registerForm" class="form" novalidate>
+        <label for="fullName">Ad soyad</label>
+        <input id="fullName" type="text" autocomplete="name" placeholder="Adınız Soyadınız" required>
+
+        <label for="email">E-posta</label>
+        <input id="email" type="email" autocomplete="email" placeholder="ornek@mail.com" required>
+
+        <label for="password">Ana şifre</label>
+        <div class="password-row">
+          <input id="password" type="password" autocomplete="new-password" placeholder="Kasayı açacak güçlü şifre" required>
+          <button type="button" id="togglePassword" class="secondary">Göster</button>
+        </div>
+
+        <label for="confirmPassword">Ana şifre tekrar</label>
+        <input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Şifrenizi tekrar girin" required>
+        <p id="matchMessage" class="hint">Şifre eşleşmesi bekleniyor.</p>
+
+        <div class="meter" aria-live="polite">
+          <div class="meter-top">
+            <span>Güvenlik seviyesi</span>
+            <strong id="strengthLabel">Bekleniyor</strong>
+          </div>
+          <span id="scoreText" class="hint">Şifre puanı: 0/100</span>
+          <div class="bar-track" aria-hidden="true">
+            <div id="strengthBar" class="bar-fill"></div>
+          </div>
+        </div>
+
+        <div class="criteria" aria-label="Şifre kriterleri">
+          <div id="lengthCheck" class="criterion">En az 8 karakter</div>
+          <div id="upperCheck" class="criterion">Büyük harf içerir</div>
+          <div id="lowerCheck" class="criterion">Küçük harf içerir</div>
+          <div id="numberCheck" class="criterion">Rakam içerir</div>
+          <div id="symbolCheck" class="criterion">Özel karakter içerir</div>
+          <div id="commonCheck" class="criterion">Yaygın şifre değildir</div>
+        </div>
+
+        <div class="suggestions">
+          <strong>Öneriler</strong>
+          <ul id="suggestionList">
+            <li>Şifre yazmaya başlayın.</li>
+          </ul>
+        </div>
+
+        <div id="securityComments" class="security-comments hidden">
+          <div class="comments-header">
+            <strong>🔐 Güvenlik Değerlendirmesi</strong>
+            <button type="button" id="aiAnalysisButton" class="secondary compact">🤖 AI ile</button>
+          </div>
+          <div id="securityCommentsList" class="comments-list">
+            <p class="comment-item">Henüz analiz yapılmadı.</p>
+          </div>
+        </div>
+
+        <label class="check-row" for="twoFactorEnabled">
+          <input id="twoFactorEnabled" type="checkbox">
+          <span>Google Authenticator ile 2 faktörlü doğrulama kullan</span>
+        </label>
+
+        <div id="totpSetupBox" class="verify-box hidden">
+          <strong>Google Authenticator kurulumu</strong>
+          <p>Google Authenticator uygulamasında QR kodu taratın.</p>
+          <img id="totpQrCode" class="qr-code" alt="Google Authenticator QR kodu">
+          <p>QR çalışmazsa bu manuel anahtarı kullanın.</p>
+          <code id="totpSecretPreview">SECRET</code>
+          <p id="totpAccountPreview">Hesap: -</p>
+        </div>
+
+        <div class="actions">
+          <button type="button" id="generatePassword" class="secondary">Şifre oluştur</button>
+          <button type="submit" class="primary">Kayıt ol</button>
+        </div>
+        <p id="formMessage" class="message" role="status"></p>
+      </form>
+
+      <form id="loginForm" class="form hidden" novalidate>
+        <label for="loginEmail">E-posta</label>
+        <input id="loginEmail" type="email" autocomplete="email" placeholder="ornek@mail.com" required>
+
+        <label for="loginPassword">Ana şifre</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Ana şifreniz" required>
+
+        <div id="twoFactorBox" class="verify-box hidden">
+          <strong>Google Authenticator doğrulaması</strong>
+          <p>Google Authenticator uygulamasındaki 6 haneli kodu girin.</p>
+          <label for="twoFactorCode">Kod</label>
+          <input id="twoFactorCode" type="text" inputmode="numeric" maxlength="6" placeholder="6 haneli kod">
+        </div>
+
+        <button type="submit" id="loginSubmit" class="primary">Giriş yap</button>
+        <button type="button" id="forgotPasswordButton" class="link-button">Şifremi unuttum</button>
+        <p id="loginMessage" class="message" role="status"></p>
+      </form>
+    </section>
+
+    <section id="dashboardView" class="dashboard hidden">
+      <aside class="sidebar">
+        <strong>Vault Dashboard</strong>
+        <nav>
+          <a href="#analytics">Analiz</a>
+          <a href="#security">Güvenlik</a>
+          <a href="#users">Kullanıcılar</a>
+          <a href="#generator">Üretici</a>
+          <a href="#vault">Şifre Kasası</a>
+        </nav>
+        <div class="sidebar-foot">
+          <span id="sidebarRole">Admin</span>
+          <button type="button" id="lockVault" class="secondary compact">Çıkış</button>
+        </div>
+      </aside>
+
+      <div class="dashboard-main">
+      <header class="dash-header">
+        <div>
+          <p class="eyebrow">Dashboard</p>
+          <h1>Şifre Kasam</h1>
+          <p id="welcomeText">Hoş geldiniz.</p>
+        </div>
+        <div class="dash-actions">
+          <span class="live-pill">Canlı analiz</span>
+        </div>
+      </header>
+
+      <div id="oldPasswordAlert" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-box">
+          <h2>Eski şifre uyarısı</h2>
+          <p id="oldPasswordText">Bazı şifreler uzun süredir güncellenmemiş.</p>
+          <button type="button" id="closeAlert" class="primary">Tamam</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat">
+          <span>Kayıtlı şifre</span>
+          <strong id="totalPasswords">0</strong>
+        </div>
+        <div class="stat">
+          <span>Son eklenen</span>
+          <strong id="latestPassword">Yok</strong>
+        </div>
+        <div class="stat warning">
+          <span>Eski şifre</span>
+          <strong id="oldPasswordCount">0</strong>
+        </div>
+      </div>
+
+      <section id="analytics" class="card">
+        <div class="section-head">
+          <h2>Analiz Merkezi</h2>
+          <span id="last30Label">Son 30 günün istatistikleri</span>
+        </div>
+        <div class="stats-grid analytics-stats">
+          <div class="stat"><span>Toplam analiz</span><strong id="totalAnalyses">0</strong></div>
+          <div class="stat"><span>Bugünkü analiz</span><strong id="todayAnalyses">0</strong></div>
+          <div class="stat"><span>Ortalama güç</span><strong id="averageScore">0</strong></div>
+          <div class="stat"><span>Güçlü oranı</span><strong id="strongRatio">0%</strong></div>
+          <div class="stat"><span>Orta oranı</span><strong id="mediumRatio">0%</strong></div>
+          <div class="stat"><span>Zayıf oranı</span><strong id="weakRatio">0%</strong></div>
+          <div class="stat"><span>Kayıtlı kullanıcı</span><strong id="registeredUsers">0</strong></div>
+        </div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>Günlük analiz sayısı</h3>
+            <canvas id="dailyChart" width="520" height="220"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>Şifre güç dağılımı</h3>
+            <canvas id="strengthChart" width="320" height="220"></canvas>
+          </div>
+          <div class="chart-card wide">
+            <h3>En sık kullanılan şifre uzunlukları</h3>
+            <canvas id="lengthChart" width="620" height="220"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section id="security" class="card">
+        <div class="section-head">
+          <h2>Güvenlik Merkezi</h2>
+          <span>Risk görünümü</span>
+        </div>
+        <div class="security-grid">
+          <div>
+            <h3>En sık tespit edilen zayıflıklar</h3>
+            <ul id="weaknessList" class="clean-list"></ul>
+          </div>
+          <div>
+            <h3>Son analizlerdeki risk seviyeleri</h3>
+            <div id="recentRiskList" class="risk-list"></div>
+          </div>
+          <div class="stat">
+            <span>Güvenlik puanı ortalaması</span>
+            <strong id="securityAverage">0/100</strong>
+          </div>
+        </div>
+      </section>
+
+      <section id="users" class="card">
+        <div class="section-head">
+          <h2>Kullanıcı Yönetimi</h2>
+          <span id="currentRole">Rol: Kullanıcı</span>
+        </div>
+        <div class="management-grid">
+          <div>
+            <h3>Kullanıcı listesi</h3>
+            <div id="userList" class="mini-table"></div>
+          </div>
+          <div>
+            <h3>Son giriş yapan kullanıcılar</h3>
+            <div id="recentLoginList" class="mini-table"></div>
+          </div>
+          <div>
+            <h3>Kullanıcı bazlı analiz geçmişi</h3>
+            <div id="userAnalysisList" class="mini-table"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="generator" class="card">
+        <div class="section-head">
+          <h2>Şifre Üretici</h2>
+          <span id="generatedScore">Puan: 0/100</span>
+        </div>
+        <div class="generator-grid">
+          <button type="button" id="randomGenerator" class="secondary">Rastgele şifre oluştur</button>
+          <button type="button" id="passphraseGenerator" class="secondary">Passphrase oluştur</button>
+          <input id="generatedPassword" type="text" readonly placeholder="Oluşturulan şifre">
+          <div class="bar-track"><div id="generatedBar" class="bar-fill"></div></div>
+        </div>
+      </section>
+
+      <section id="vault" class="vault-grid">
+        <form id="vaultForm" class="form card" novalidate>
+          <h2>Yeni şifre ekle</h2>
+          <label for="siteName">Site / uygulama</label>
+          <input id="siteName" type="text" placeholder="Örn. Gmail" required>
+
+          <label for="siteUsername">Kullanıcı adı / e-posta</label>
+          <input id="siteUsername" type="text" placeholder="hesap@mail.com" required>
+
+          <label for="sitePassword">Şifre</label>
+          <div class="password-row">
+            <input id="sitePassword" type="password" placeholder="Kaydedilecek şifre" required>
+            <button type="button" id="generateVaultPassword" class="secondary">Oluştur</button>
+          </div>
+
+          <label for="siteUrl">URL</label>
+          <input id="siteUrl" type="url" placeholder="https://site.com">
+
+          <label for="siteNote">Not</label>
+          <textarea id="siteNote" rows="3" placeholder="İsteğe bağlı not"></textarea>
+
+          <button type="submit" class="primary">Şifreyi kaydet</button>
+          <p id="vaultMessage" class="message" role="status"></p>
+        </form>
+
+        <section class="card">
+          <div class="section-head">
+            <h2>Kayıtlı şifrelerim</h2>
+            <span id="recentLabel">Son eklenen şifreler</span>
+          </div>
+          <div id="passwordList" class="password-list">
+            <p class="empty">Henüz kayıtlı şifre yok.</p>
+          </div>
+        </section>
+      </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="totpModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h2>Google Authenticator doğrulaması</h2>
+      <p>Şifrelere erişmek için 6 haneli doğrulama kodunu girin.</p>
+      <input id="vaultTotpCode" type="text" inputmode="numeric" maxlength="6" placeholder="6 haneli kod">
+      <div class="actions">
+        <button type="button" id="cancelTotp" class="secondary">İptal</button>
+        <button type="button" id="confirmTotp" class="primary">Doğrula</button>
+      </div>
+      <p id="vaultTotpMessage" class="message"></p>
+    </div>
+  </div>
+
+  <div id="forgotPasswordModal" class="modal hidden" role="dialog" aria-modal="true">
+    <form id="forgotPasswordForm" class="modal-box form" novalidate>
+      <h2>Şifremi unuttum</h2>
+      <p>Yeni ana şifre oluşturulur ve güvenlik nedeniyle eski kayıtlı şifre kasası temizlenir.</p>
+      <label for="forgotEmail">E-posta</label>
+      <input id="forgotEmail" type="email" placeholder="ornek@mail.com" required>
+      <button type="button" id="forgotShowQr" class="secondary compact">QR kodunu göster</button>
+      <p id="forgotQrStatus" class="hint"></p>
+      <div id="forgotQrBox" class="verify-box hidden">
+        <strong>Google Authenticator kurulumu</strong>
+        <p>Uygulamada yeni bir hesap oluşturmak için bu QR kodu taratın.</p>
+        <img id="forgotQrCode" class="qr-code" alt="Google Authenticator QR kodu">
+        <p>QR çalışmazsa bu manuel anahtarı kullanın.</p>
+        <code id="forgotQrSecretPreview">SECRET</code>
+        <p id="forgotQrAccountPreview">Hesap: -</p>
+      </div>
+      <label for="forgotNewPassword">Yeni ana şifre</label>
+      <input id="forgotNewPassword" type="password" placeholder="Yeni güçlü şifre" required>
+      <label for="forgotConfirmPassword">Yeni ana şifre tekrar</label>
+      <input id="forgotConfirmPassword" type="password" placeholder="Yeni şifre tekrar" required>
+      <label for="forgotTotpCode">Google Authenticator kodu</label>
+      <input id="forgotTotpCode" type="text" inputmode="numeric" maxlength="6" placeholder="6 haneli kod">
+      <p class="hint">Eğer hesapta 2 faktörlü doğrulama aktifse kod girilmesi gerekir.</p>
+      <div class="actions">
+        <button type="button" id="cancelForgotPassword" class="secondary">İptal</button>
+        <button type="submit" class="primary">Şifreyi sıfırla</button>
+      </div>
+      <p id="forgotPasswordMessage" class="message"></p>
+    </form>
+  </div>
+
+  <div id="qrSidePanel" class="side-panel hidden" aria-hidden="true">
+    <div class="side-panel-box">
+      <div class="side-panel-head">
+        <strong>Google Authenticator</strong>
+        <button type="button" id="sidePanelClose" class="secondary compact">Kapat</button>
+      </div>
+      <p>QR kodunu taratın veya manuel anahtarı kullanın.</p>
+      <img id="sideQrCode" class="qr-code" alt="Google Authenticator QR kodu">
+      <p>QR çalışmazsa bu manuel anahtarı kullanın.</p>
+      <code id="sideQrSecretPreview">SECRET</code>
+      <p id="sideQrAccountPreview">Hesap: -</p>
+    </div>
+  </div>
+
+  <div id="chartTooltip" class="chart-tooltip"></div>
+  <script src="script.js"></script>
+</body>
+</html>
